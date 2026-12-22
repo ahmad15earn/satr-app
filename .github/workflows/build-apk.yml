@@ -3,11 +3,16 @@ name: Build APK
 on:
   push:
     branches: [main]
+  pull_request:
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -17,11 +22,23 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - run: npm install
-      - run: npx cap add android
-      - run: npx cap sync android
-      - run: cd android && chmod +x gradlew && ./gradlew assembleDebug
+      - name: Install dependencies
+        run: npm install
+      - name: Copy offline PDF libraries
+        run: |
+          mkdir -p www/vendor
+          cp node_modules/html2canvas/dist/html2canvas.min.js www/vendor/
+          cp node_modules/jspdf/dist/jspdf.umd.min.js www/vendor/
+          test -s www/vendor/html2canvas.min.js
+          test -s www/vendor/jspdf.umd.min.js
+      - name: Add Android project
+        run: npx cap add android
+      - name: Sync web assets
+        run: npx cap sync android
+      - name: Build debug APK
+        run: cd android && chmod +x gradlew && ./gradlew assembleDebug --no-daemon
       - uses: actions/upload-artifact@v4
         with:
           name: satr-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error

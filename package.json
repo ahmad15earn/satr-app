@@ -1,13 +1,15 @@
 {
   "name": "satr",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
-  "description": "Satr (سطر) - simple Bangla, English and Arabic typing app with A4 pages and PDF export",
-  "scripts": { "sync": "cap sync" },
+  "description": "Satr (سطر): Bangla, English and Arabic typing app with paged A4 layout and PDF export",
   "dependencies": {
     "@capacitor/android": "^6.0.0",
     "@capacitor/core": "^6.0.0",
-    "@capacitor/filesystem": "^6.0.0"
+    "@capacitor/filesystem": "^6.0.0",
+    "@capacitor/share": "^6.0.0",
+    "html2canvas": "1.4.1",
+    "jspdf": "2.5.1"
   },
   "devDependencies": {
     "@capacitor/cli": "^6.0.0"

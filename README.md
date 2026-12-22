@@ -1,14 +1,18 @@
-# Satr (سطر)
+# Satr (سطر) v2
 
-Bangla, English and Arabic typing app with A4-style pages, formatting, font upload and PDF export.
+Bangla, English and Arabic typing with paged A4/A5/Letter layout, formatting and PDF export.
 
-## APK বানানো (GitHub Actions দিয়ে)
-1. এই ফোল্ডারের সব ফাইল একটি GitHub repository-তে upload করুন (branch: main)।
-2. Repository-তে **Actions** ট্যাবে যান, **Build APK** চালু হবে।
-3. শেষ হলে **satr-debug-apk** artifact ডাউনলোড করুন। ভিতরে app-debug.apk থাকবে।
-4. ফোনে APK install করতে "Install unknown apps" অনুমতি দিতে হবে।
+## APK (GitHub Actions)
+1. Upload all files in this folder to a GitHub repo (branch `main`).
+2. Open **Actions → Build APK**. It runs automatically on push.
+3. Download the `satr-debug-apk` artifact, which contains `app-debug.apk`.
+4. On the phone, allow "Install unknown apps" and install the APK.
 
-## Notes
-- পেজ সাইজ: A4 / A5 / Letter। লেখা নিজে থেকে পেজ পরিবর্তন করে।
-- PDF প্রতিটি পেজ ছবির মতো করে তৈরি হয়, তাই প্রিন্ট ও দেখায় একই রকম থাকে।
-- আপলোড করা ফন্ট শুধু চলমান সেশনে থাকে; লেখা ও পেজ অটো-সেভ হয়।
+## Local development
+`npm install` then `npx cap add android && npx cap sync android` (after copying the files from `node_modules` into `www/vendor`, as the workflow does).
+
+## Security
+- Content Security Policy blocks inline scripts and all network requests.
+- Saved and pasted content is sanitised to a small allowlist of tags and styles.
+- Font files are checked by signature and size before loading.
+- PDF is created locally; nothing leaves the device.
