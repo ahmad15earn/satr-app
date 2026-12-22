@@ -1,14 +1,67 @@
-# Satr (سطر)
+# সাতর · Satr
 
-Bangla, English and Arabic typing app with A4-style pages, formatting, font upload and PDF export.
+**বাংলা, English আর العربية লেখার একটি পরিষ্কার, দ্রুত Android অ্যাপ।**  
+Kotlin + Jetpack Compose দিয়ে তৈরি, সম্পূর্ণ অফলাইনে কাজ করে।
 
-## APK বানানো (GitHub Actions দিয়ে)
-1. এই ফোল্ডারের সব ফাইল একটি GitHub repository-তে upload করুন (branch: main)।
-2. Repository-তে **Actions** ট্যাবে যান, **Build APK** চালু হবে।
-3. শেষ হলে **satr-debug-apk** artifact ডাউনলোড করুন। ভিতরে app-debug.apk থাকবে।
-4. ফোনে APK install করতে "Install unknown apps" অনুমতি দিতে হবে।
+![Satr logo](app/src/main/res/drawable/satr_logo.png)
 
-## Notes
-- পেজ সাইজ: A4 / A5 / Letter। লেখা নিজে থেকে পেজ পরিবর্তন করে।
-- PDF প্রতিটি পেজ ছবির মতো করে তৈরি হয়, তাই প্রিন্ট ও দেখায় একই রকম থাকে।
-- আপলোড করা ফন্ট শুধু চলমান সেশনে থাকে; লেখা ও পেজ অটো-সেভ হয়।
+## যা যা আছে
+
+- **তিন ভাষার লেখা** — বাংলা, English ও العربية একই ডকুমেন্টে, ইউনিকোড ও RTL সাপোর্টসহ।
+- **পেজ মডেল** — A4, A5 ও Letter কাগজ; লেখা বাড়লে নিজে থেকেই পরের পেজে যায়; নিচে পেজ নম্বর।
+- **রিচ ফরম্যাটিং** — Bold, Italic, Underline, Strikethrough, হাইলাইট, লেখার আকার, Superscript (x²), Subscript (x₂)।
+- **সাজানো** — বাম, মাঝে বা ডানে; পুরো ডকুমেন্টে একই নিয়ম।
+- **নিজের ফন্ট** — TTF/OTF ফাইল যোগ করে লেখা ও PDF—দুটোতেই ব্যবহার।
+- **PDF এক্সপোর্ট** — স্ক্রিনে যেভাবে দেখছেন, প্রায় সেভাবেই ভেক্টর PDF; লেখা নির্বাচনযোগ্য থাকে।
+- **অটো-সেভ** — লেখার সময় নিজে থেকেই ফোনে সেভ হয়; অ্যাপ বন্ধ করলেও লেখা থাকে।
+- **মোশন ও অ্যাক্সেসিবিলিটি** — প্রেস ফিডব্যাক, পেজ ও স্ক্রিন ট্রানজিশন, স্প্রিং অ্যানিমেশন; সিস্টেমের "Remove animations" সেটিং সম্মান করে।
+
+## Build
+
+প্রয়োজন: JDK 17 এবং Android SDK (API 34)। প্রজেক্ট রুট থেকে:
+
+```bash
+./gradlew :app:assembleDebug
+```
+
+তৈরি হওয়া APK:
+
+```text
+app/build/outputs/apk/debug/app-debug.apk
+```
+
+Android Studio-তে রুট ফোল্ডার খুলে **Run** চাপলেও অ্যাপ চলবে।
+
+## GitHub Actions দিয়ে APK
+
+1. কোড GitHub-এর `main` ব্রাঞ্চে push করুন।
+2. **Actions → Build Satr APK** ওয়ার্কফ্লো শেষ হওয়া পর্যন্ত অপেক্ষা করুন।
+3. `satr-debug-apk` artifact ডাউনলোড করে `app-debug.apk` ইনস্টল করুন।
+
+## Project structure
+
+```text
+app/src/main/java/com/satr/app/
+├── MainActivity.kt          # edge-to-edge activity, store/font bootstrap
+├── data/
+│   ├── DocStore.kt          # atomic JSON persistence for documents
+│   └── Fonts.kt             # built-in + user-uploaded fonts
+├── editor/
+│   ├── DocEditor.kt         # editing state, formatting, auto-pagination
+│   └── RichFormat.kt        # AttributedString conversion
+├── model/Models.kt          # document, paper, alignment, attributes
+├── pdf/PdfExporter.kt       # vector PDF export
+└── ui/
+    ├── SatrApp.kt           # onboarding → home → editor navigation
+    ├── Home.kt              # library, search, empty state
+    ├── Editor.kt            # page canvas, zoom, format bar
+    ├── Onboarding.kt        # walkthrough
+    ├── Dialogs.kt           # guide + font bottom sheet
+    ├── components/          # motion + shared controls
+    └── theme/Theme.kt       # warm-paper design system
+```
+
+## নোট
+
+- ডকুমেন্ট ও ফন্ট অ্যাপের নিজস্ব স্টোরেজে থাকে; কোনো ইন্টারনেট অনুমতি লাগে না।
+- পুরোনো `www/` ভিত্তিক web build বাদ দিয়ে অ্যাপটি এখন একটিমাত্র native Kotlin project।
