@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>سطر · Satr</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#fff;color:#000;font-family:system-ui,"Noto Sans Bengali","Noto Naskh Arabic",sans-serif;overflow:hidden}
+#app{display:flex;flex-direction:column;height:100%}
+header{display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top) + 8px) 12px 8px;border-bottom:1px solid #e5e5e5}
+.brand{display:flex;align-items:center;gap:8px;margin-right:auto}
+.brand img{width:36px;height:36px;border-radius:10px}
+.brand b{display:block;font-size:17px;line-height:1.1}
+.brand small{color:#777;font-size:12px}
+.btn{height:40px;min-width:40px;padding:0 12px;border:0;border-radius:12px;background:#f2f2f2;color:#000;font:inherit;font-size:14px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.btn.dark{background:#000;color:#fff}
+select{height:40px;border:1px solid #e5e5e5;border-radius:12px;background:#fff;padding:0 8px;font:inherit;font-size:14px;color:#000;flex:none}
+main{flex:1;overflow:auto;background:#e9e9e9;-webkit-overflow-scrolling:touch}
+#stage{position:relative;margin:16px auto 24px}
+#pages{position:absolute;left:0;top:0;transform-origin:0 0;display:flex;flex-direction:column;gap:32px}
+.page{position:relative;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.12);flex:none}
+.body{overflow:hidden;outline:none;font-family:"Noto Sans Bengali","Noto Naskh Arabic",system-ui,sans-serif;font-size:18px;line-height:1.85;color:#000;overflow-wrap:break-word}
+.body>div{unicode-bidi:plaintext;text-align:start;min-height:1.85em}
+.pnum{position:absolute;left:0;right:0;bottom:24px;text-align:center;font-size:13px;color:#888;user-select:none}
+#tb{display:flex;gap:6px;overflow-x:auto;align-items:center;padding:8px 12px calc(env(safe-area-inset-bottom) + 8px);border-top:1px solid #e5e5e5;background:#fff}
+.sep{width:1px;height:28px;background:#e5e5e5;flex:none}
+#ob{position:fixed;inset:0;background:#fff;display:none;flex-direction:column;justify-content:center;align-items:center;padding:32px;text-align:center;z-index:9}
+#ob.show{display:flex}
+#ob h2{font-size:26px;margin:0 0 12px}
+#ob p{color:#555;font-size:16px;line-height:1.7;max-width:320px;margin:0 0 28px}
+.dots{margin-bottom:28px}
+.dots span{display:inline-block;width:8px;height:8px;border-radius:50%;background:#ddd;margin:0 4px}
+.dots span.on{background:#000}
+#toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:#000;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap}
+#toast.show{opacity:1}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="brand"><img src="logo.jpg" alt=""><div><b>سطر</b><small>Satr</small></div></div>
+    <select id="psz" aria-label="পেজের সাইজ"><option>A4</option><option>A5</option><option>Letter</option></select>
+    <button class="btn" id="help" aria-label="সাহায্য">?</button>
+    <button class="btn dark" id="pdf">PDF</button>
+  </header>
+  <main><div id="stage"><div id="pages"></div></div></main>
+  <nav id="tb">
+    <select id="font" aria-label="ফন্ট">
+      <option value='"Noto Sans Bengali","Noto Naskh Arabic",system-ui'>সাধারণ</option>
+      <option value='"Noto Serif Bengali","Noto Naskh Arabic",serif'>Serif</option>
+      <option value='monospace'>Mono</option>
+    </select>
+    <label class="btn" for="fontIn">+ ফন্ট</label>
+    <input id="fontIn" type="file" accept=".ttf,.otf,.woff,.woff2" hidden>
+    <select id="size" aria-label="সাইজ">
+      <option>10</option><option>12</option><option selected>14</option><option>16</option><option>18</option><option>20</option><option>24</option><option>28</option><option>36</option>
+    </select>
+    <span class="sep"></span>
+    <button class="btn" data-c="bold" aria-label="বোল্ড"><b>B</b></button>
+    <button class="btn" data-c="italic" aria-label="ইটালিক"><i>I</i></button>
+    <button class="btn" data-c="underline" aria-label="আন্ডারলাইন"><u>U</u></button>
+    <select id="hl" aria-label="হাইলাইট">
+      <option value="#fff176">হাইলাইট: হলুদ</option>
+      <option value="#d9d9d9">হাইলাইট: ধূসর</option>
+      <option value="transparent">হাইলাইট বাদ</option>
+    </select>
+    <span class="sep"></span>
+    <button class="btn" data-c="justifyLeft">বাম</button>
+    <button class="btn" data-c="justifyCenter">মাঝ</button>
+    <button class="btn" data-c="justifyRight">ডান</button>
+    <button class="btn" data-c="justifyFull">সমান</button>
+    <span class="sep"></span>
+    <button class="btn" data-c="superscript" aria-label="উপরে লেখা">x²</button>
+    <button class="btn" data-c="subscript" aria-label="নিচে লেখা">x₂</button>
+    <span class="sep"></span>
+    <button class="btn" id="zo" aria-label="ছোট করুন">−</button>
+    <button class="btn" id="zi" aria-label="বড় করুন">+</button>
+  </nav>
+</div>
+
+<div id="ob">
+  <h2 id="ob-t"></h2>
+  <p id="ob-p"></p>
+  <div class="dots" id="dots"></div>
+  <button class="btn dark" id="ob-n" style="min-width:160px;height:48px"></button>
+  <button class="btn" id="ob-s" style="margin-top:12px">বাদ দিন</button>
+</div>
+<div id="toast"></div>
+
+<script>
+const SIZES={A4:[794,1123],A5:[559,794],Letter:[816,1056]};
+const PAD=76, GAP=32;
+let PW=794, PH=1123, sizeName='A4', zm=1, savedRange=null, raf=0, si=0;
+const $=s=>document.querySelector(s);
+const holder=$('#pages'), stage=$('#stage');
+const bn=n=>String(n).replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[d]);
+const bodyOf=i=>holder.children[i].querySelector('.body');
+const bodyH=()=>PH-2*PAD-40;
+const over=b=>b.scrollHeight>b.clientHeight+1;
+const sched=()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(reflow)};
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),2200)}
+
+/* ---------- layout: pages are fixed A4-like sizes, scaled to the phone ---------- */
+function fit(z){
+  z = z ?? Math.min(1,(innerWidth-24)/PW)*zm;
+  holder.style.transform=`scale(${z})`;
+  const n=holder.children.length;
+  stage.style.width=PW*z+'px';
+  stage.style.height=(n*PH+(n-1)*GAP)*z+'px';
+}
+function addPage(){
+  const p=document.createElement('section');
+  p.className='page';
+  p.style.cssText=`width:${PW}px;height:${PH}px;padding:${PAD}px`;
+  p.innerHTML=`<div class="body" contenteditable="true" dir="auto" spellcheck="true" style="height:${bodyH()}px"><div><br></div></div><div class="pnum"></div>`;
+  holder.appendChild(p);
+  return p.querySelector('.body');
+}
+function setSize(n){
+  sizeName=n;[PW,PH]=SIZES[n];holder.style.width=PW+'px';
+  holder.querySelectorAll('.page').forEach(p=>{
+    p.style.cssText=`width:${PW}px;height:${PH}px;padding:${PAD}px`;
+    p.querySelector('.body').style.height=bodyH()+'px';
+  });
+  sched();
+}
+
+/* ---------- pagination: move overflow to next page, pull back when there is room ---------- */
+function splitTail(b,nb){ // split a single long paragraph at its last word
+  const w=document.createTreeWalker(b,NodeFilter.SHOW_TEXT);
+  let t=null,x; while(x=w.nextNode()) if(x.data.trim()) t=x;
+  if(!t) return null;
+  const k=t.data.replace(/\s+$/,'').lastIndexOf(' ');
+  if(k<0) return null;
+  let cur=t.splitText(k+1), p=cur.parentNode;
+  while(p!==b){const c=p.cloneNode(false);c.appendChild(cur);cur=c;p=p.parentNode}
+  const nbl=document.createElement('div');nbl.appendChild(cur);
+  nb.insertBefore(nbl,nb.firstChild);return nbl;
+}
+function caretEnd(el){
+  const r=document.createRange();r.selectNodeContents(el);r.collapse(false);
+  const s=getSelection();s.removeAllRanges();s.addRange(r);savedRange=r.cloneRange();
+}
+function reflow(){
+  const s=getSelection(), an=s.anchorNode;
+  const el=an&&(an.nodeType===1?an:an.parentElement);
+  const fb=(el&&el.closest('.body>div'))||null, fp=fb&&fb.parentNode;
+  let split=null;
+  for(let i=0;i<holder.children.length;i++){
+    const b=bodyOf(i);
+    while(over(b)){
+      if(i+1>=holder.children.length) addPage();
+      const nb=bodyOf(i+1);
+      if(b.children.length>1) nb.insertBefore(b.lastElementChild,nb.firstChild);
+      else{const n=splitTail(b,nb); if(!n) break; split=n;}
+    }
+  }
+  for(let i=0;i+1<holder.children.length;i++){
+    const b=bodyOf(i), nb=bodyOf(i+1);
+    while(nb.firstElementChild){
+      const f=nb.firstElementChild; b.appendChild(f);
+      if(over(b)){nb.insertBefore(f,nb.firstChild);break}
+    }
+  }
+  for(let i=holder.children.length-1;i>0;i--) if(!bodyOf(i).children.length) holder.children[i].remove();
+  holder.querySelectorAll('.body').forEach(b=>{if(!b.children.length) b.innerHTML='<div><br></div>'});
+  holder.querySelectorAll('.pnum').forEach((p,i)=>p.textContent=`পৃষ্ঠা ${bn(i+1)}`);
+  fit();
+  if(split) caretEnd(split); else if(fb&&fb.parentNode!==fp) caretEnd(fb);
+  save();
+}
+
+/* ---------- formatting (works on any script: Bangla, English, Arabic) ---------- */
+function restore(){if(savedRange){const s=getSelection();s.removeAllRanges();s.addRange(savedRange)}}
+function fmt(c,v){restore();document.execCommand(c,false,v??null);sched()}
+function convertFonts(css){
+  holder.querySelectorAll('font').forEach(f=>{
+    const s=document.createElement('span');s.style.cssText=css;
+    while(f.firstChild) s.appendChild(f.firstChild);f.replaceWith(s);
+  });
+}
+function applySize(pt){restore();document.execCommand('styleWithCSS',false,false);document.execCommand('fontSize',false,'7');convertFonts(`font-size:${pt}pt`);sched()}
+function applyFont(v){restore();document.execCommand('styleWithCSS',false,false);document.execCommand('fontName',false,v);convertFonts(`font-family:${v}`);sched()}
+function hilite(c){restore();document.execCommand('styleWithCSS',false,true);document.execCommand('hiliteColor',false,c);sched()}
+
+/* ---------- save / load ---------- */
+function save(){
+  try{localStorage.setItem('satr-v1',JSON.stringify({size:sizeName,pages:[...holder.querySelectorAll('.body')].map(b=>b.innerHTML)}))}catch(e){}
+}
+
+/* ---------- PDF: each page is captured exactly as it looks on screen ---------- */
+async function exportPDF(){
+  toast('PDF বানানো হচ্ছে…');
+  fit(1);
+  await document.fonts.ready;
+  await new Promise(r=>setTimeout(r,150));
+  const mm=v=>v*25.4/96;
+  try{
+    const pdf=new window.jspdf.jsPDF({unit:'mm',format:[mm(PW),mm(PH)]});
+    const pgs=[...holder.querySelectorAll('.page')];
+    for(let i=0;i<pgs.length;i++){
+      const c=await html2canvas(pgs[i],{scale:2,backgroundColor:'#ffffff',logging:false});
+      if(i) pdf.addPage([mm(PW),mm(PH)]);
+      pdf.addImage(c.toDataURL('image/jpeg',0.92),'JPEG',0,0,mm(PW),mm(PH));
+    }
+    const name=`Satr-${Date.now()}.pdf`;
+    const cap=window.Capacitor;
+    if(cap&&cap.isNativePlatform&&cap.isNativePlatform()&&cap.Plugins.Filesystem){
+      await cap.Plugins.Filesystem.writeFile({path:name,data:pdf.output('datauristring').split(',')[1],directory:'DOCUMENTS'});
+      toast('সেভ হয়েছে: Documents/'+name);
+    }else{
+      pdf.save(name);toast('PDF ডাউনলোড হচ্ছে');
+    }
+  }catch(e){console.error(e);toast('PDF বানানো যায়নি')}
+  finally{fit()}
+}
+
+/* ---------- first-run walkthrough ---------- */
+const SL=[
+  ['লিখুন','বাংলা, ইংরেজি বা আরবি, যেকোনো ভাষায় সরাসরি টাইপ করুন। আরবি লেখা নিজে থেকেই ডান থেকে বামে যাবে।'],
+  ['ফরম্যাট করুন','লেখা select করুন, তারপর নিচের টুলবার থেকে bold, highlight, size, ফন্ট, alignment, উপরে বা নিচে লেখা বেছে নিন।'],
+  ['পেজ নিজে বানায়','এক পেজ ভরে গেলে নতুন পেজ নিজে থেকে শুরু হবে। প্রতি পেজের মাঝে ফাঁক এবং পেজ নম্বর দেখা যাবে।'],
+  ['PDF সেভ','উপরের PDF বাটনে চাপলে ঠিক যেমন দেখছেন, PDF-ও তেমনই হবে। ফোনে ফাইলটি Documents ফোল্ডারে যাবে।']
+];
+function showSlide(i){
+  si=i;$('#ob-t').textContent=SL[i][0];$('#ob-p').textContent=SL[i][1];
+  $('#dots').innerHTML=SL.map((_,k)=>`<span class="${k===i?'on':''}"></span>`).join('');
+  $('#ob-n').textContent=i===SL.length-1?'শুরু করুন':'পরবর্তী';
+  $('#ob-s').style.display=i===SL.length-1?'none':'';
+}
+function openHelp(){showSlide(0);$('#ob').classList.add('show')}
+function closeHelp(){$('#ob').classList.remove('show');try{localStorage.setItem('satr-seen','1')}catch(e){}}
+$('#ob-n').onclick=()=>si<SL.length-1?showSlide(si+1):closeHelp();
+$('#ob-s').onclick=closeHelp;
+$('#help').onclick=openHelp;
+
+/* ---------- events ---------- */
+$('#pdf').onclick=exportPDF;
+$('#psz').onchange=e=>setSize(e.target.value);
+$('#tb').addEventListener('mousedown',e=>{if(e.target.closest('button,label'))e.preventDefault()});
+$('#tb').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b)fmt(b.dataset.c)});
+$('#font').onchange=e=>applyFont(e.target.value);
+$('#size').onchange=e=>applySize(e.target.value);
+$('#hl').onchange=e=>hilite(e.target.value);
+$('#zi').onclick=()=>{zm=Math.min(2,zm*1.2);fit()};
+$('#zo').onclick=()=>{zm=Math.max(.5,zm/1.2);fit()};
+$('#fontIn').onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  const name=f.name.replace(/\.[^.]+$/,'');
+  try{
+    const ff=new FontFace(name,await f.arrayBuffer());
+    await ff.load();document.fonts.add(ff);
+    const o=new Option(name,`"${name}",system-ui`);$('#font').add(o);$('#font').value=o.value;
+    toast('ফন্ট যোগ হয়েছে: '+name);
+  }catch(err){toast('এই ফাইলটি ফন্ট নয়')}
+  e.target.value='';
+};
+holder.addEventListener('input',sched);
+holder.addEventListener('paste',e=>{e.preventDefault();document.execCommand('insertText',false,e.clipboardData.getData('text/plain'))});
+document.addEventListener('selectionchange',()=>{const s=getSelection();if(s.rangeCount&&holder.contains(s.anchorNode))savedRange=s.getRangeAt(0).cloneRange()});
+addEventListener('resize',()=>fit());
+
+/* ---------- start ---------- */
+(function init(){
+  document.execCommand('defaultParagraphSeparator',false,'div');
+  let d=null;try{d=JSON.parse(localStorage.getItem('satr-v1')||'null')}catch(e){}
+  if(d&&d.size&&SIZES[d.size]) sizeName=d.size;
+  [PW,PH]=SIZES[sizeName];holder.style.width=PW+'px';$('#psz').value=sizeName;
+  if(d&&d.pages&&d.pages.length) d.pages.forEach(h=>{addPage().innerHTML=h});
+  else addPage();
+  reflow();
+  if(!localStorage.getItem('satr-seen')) openHelp();
+})();
+</script>
+</body>
+</html>
