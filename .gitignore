@@ -1,5 +1,5 @@
-node_modules/
-android/
-www/vendor/
+build/
+.gradle/
+local.properties
 *.apk
-*.pdf
+.idea/

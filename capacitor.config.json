@@ -1,7 +1,0 @@
-{
-  "appId": "com.satr.app",
-  "appName": "Satr",
-  "webDir": "www",
-  "server": { "androidScheme": "https", "cleartext": false },
-  "android": { "allowMixedContent": false }
-}

@@ -1,4 +1,4 @@
-name: Build APK
+name: Build Satr APK
 
 on:
   push:
@@ -12,33 +12,20 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '20'
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-      - name: Install dependencies
-        run: npm install
-      - name: Copy offline PDF libraries
-        run: |
-          mkdir -p www/vendor
-          cp node_modules/html2canvas/dist/html2canvas.min.js www/vendor/
-          cp node_modules/jspdf/dist/jspdf.umd.min.js www/vendor/
-          test -s www/vendor/html2canvas.min.js
-          test -s www/vendor/jspdf.umd.min.js
-      - name: Add Android project
-        run: npx cap add android
-      - name: Sync web assets
-        run: npx cap sync android
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
       - name: Build debug APK
-        run: cd android && chmod +x gradlew && ./gradlew assembleDebug --no-daemon
+        run: gradle --no-daemon :app:assembleDebug
       - uses: actions/upload-artifact@v4
         with:
           name: satr-debug-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
