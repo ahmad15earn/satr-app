@@ -8,7 +8,6 @@ import java.io.File
 
 /** Saves every document as one JSON file in app storage. */
 object DocStore {
-    /** Guards every disk access: saves arrive from the main thread and Dispatchers.IO. */
     private val lock = Any()
 
     @Volatile
@@ -37,12 +36,10 @@ object DocStore {
                 .toString()
             val root = folder()
             val target = File(root, "${doc.id}.json")
-            // Unique temp name so concurrent writers can never share one file.
             val temp = File(root, "${doc.id}.${System.nanoTime()}.tmp")
             try {
                 temp.writeText(json)
                 if (!temp.renameTo(target)) {
-                    // Rename can fail on some file systems: write straight to the target.
                     target.writeText(json)
                 }
             } finally {
@@ -68,7 +65,6 @@ object DocStore {
     fun delete(id: String): Boolean = synchronized(lock) {
         val root = folder()
         val target = File(root, "$id.json")
-        // Clear any leftover temp files for this document, whatever their suffix.
         root.listFiles()
             ?.filter { it.isFile && it.name.startsWith("$id.") && it.extension == "tmp" }
             ?.forEach { it.delete() }

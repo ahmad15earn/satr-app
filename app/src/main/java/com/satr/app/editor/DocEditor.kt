@@ -20,7 +20,6 @@ class PageState(initial: RichText) {
 
 data class FocusReq(val page: Int, val cursor: Int, val tick: Int)
 
-/** Holds the document being edited. All formatting and page logic lives here. */
 class DocEditor private constructor(
     val id: String,
     title: String,
@@ -109,7 +108,6 @@ class DocEditor private constructor(
             p.rt = applyTextChange(old, value.text, value.selection, typing)
             p.sel = value.selection
             touch()
-            // Backspace emptied a page that is not the first one: remove it and go back.
             if (value.text.isEmpty() && index > 0) {
                 pages.removeAt(index)
                 touch()
@@ -135,15 +133,12 @@ class DocEditor private constructor(
         p.rt = head
         touch()
         if (sel.start >= cut) {
-            // Cursor moved to the next page: keep the old page's selection valid.
             p.sel = TextRange(head.text.length)
             requestFocus(index + 1, sel.start - cut)
         } else {
             p.sel = TextRange(sel.start.coerceAtMost(head.text.length), sel.end.coerceAtMost(head.text.length))
         }
     }
-
-    // ---------- formatting ----------
 
     fun isOn(get: (Attrs) -> Boolean): Boolean {
         val p = pages.getOrNull(activePage) ?: return false
@@ -215,13 +210,9 @@ class DocEditor private constructor(
     fun clearFormat() = applyFormat { Attrs.PLAIN }
 }
 
-/** Builds the new per-character formatting after the text field changed. */
 private fun applyTextChange(old: RichText, newText: String, selection: TextRange, typing: Attrs): RichText {
     val oldText = old.text
     val delta = newText.length - oldText.length
-    // Pure insertion: the cursor sits at the end of the newly typed run, so the
-    // inserted characters are [selection.max - delta, selection.max). This stays
-    // correct even when the typed character equals its neighbours.
     if (delta > 0 && old.attrs.size == oldText.length &&
         selection.max >= delta && selection.max <= newText.length
     ) {
@@ -237,11 +228,9 @@ private fun applyTextChange(old: RichText, newText: String, selection: TextRange
             if (attrs.size == newText.length) return RichText(newText, attrs)
         }
     }
-    // Deletion, same-length replacement (IME composing), or anything unexpected.
     return applyTextChangeFallback(old, newText, typing)
 }
 
-/** Common prefix/suffix diff used when the edit is not a plain insertion. */
 private fun applyTextChangeFallback(old: RichText, newText: String, typing: Attrs): RichText {
     val oldText = old.text
     if (old.attrs.size != oldText.length) return RichText(newText, List(newText.length) { typing })

@@ -144,7 +144,6 @@ fun EditorScreen(editor: DocEditor, onClose: () -> Unit) {
         }
     }
 
-    // Debounced autosave. collectLatest restarts the quiet period on every edit.
     LaunchedEffect(editor) {
         snapshotFlow { editor.revision }
             .drop(1)
@@ -485,9 +484,6 @@ private fun PageSheet(editor: DocEditor, index: Int, pageScale: Float) {
         ParaAlign.RIGHT -> TextAlign.Right
     }
 
-    // The page is laid out at its real on-screen size by scaling density instead of
-    // drawing a large layout through graphicsLayer. That keeps the text field bounds,
-    // hit testing, cursor placement and IME coordinates identical to what is drawn.
     Box(
         Modifier
             .size((paper.width * pageScale).dp, (paper.height * pageScale).dp)
@@ -553,7 +549,6 @@ private fun PageSheet(editor: DocEditor, index: Int, pageScale: Float) {
     }
 }
 
-/** Returns the offset where the text should be cut so the first part fits on this page. */
 private fun overflowOffset(layout: TextLayoutResult, text: String, availPx: Float): Int {
     if (layout.lineCount <= 0) return -1
     var fit = -1
@@ -562,8 +557,6 @@ private fun overflowOffset(layout: TextLayoutResult, text: String, availPx: Floa
     }
     if (fit < 0) return -1
     val lastLine = layout.lineCount - 1
-    // The text field lays out only the part that fits in its viewport. When that
-    // happens, everything after the last laid out line moves to the next page.
     val truncated = layout.layoutInput.text.length < text.length
     if (!truncated && fit >= lastLine) return -1
     val useLine = if (truncated) lastLine else fit

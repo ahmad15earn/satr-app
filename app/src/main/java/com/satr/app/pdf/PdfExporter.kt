@@ -81,7 +81,6 @@ object PdfExporter {
             ParaAlign.CENTER -> Layout.Alignment.ALIGN_CENTER
             ParaAlign.RIGHT -> Layout.Alignment.ALIGN_OPPOSITE
         }
-        // An empty page is still a valid layout; width must stay positive.
         val safeWidth = width.coerceAtLeast(1)
         return StaticLayout.Builder.obtain(sb, 0, sb.length, paint, safeWidth)
             .setAlignment(alignment)
@@ -123,7 +122,6 @@ object PdfExporter {
 
     private val BN_DIGITS = charArrayOf('০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯')
 
-    /** Page numbers use the same Bangla digits as the editor's footer. */
     private fun banglaNumber(n: Int): String = buildString {
         for (ch in n.toString()) append(if (ch in '0'..'9') BN_DIGITS[ch - '0'] else ch)
     }

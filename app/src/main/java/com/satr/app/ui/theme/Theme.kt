@@ -13,7 +13,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-// Flat, neutral paper. One deep green accent, used sparingly.
 val Ink = Color(0xFF16181A)
 val InkSoft = Color(0xFF34383C)
 val Paper = Color(0xFFFFFFFF)
