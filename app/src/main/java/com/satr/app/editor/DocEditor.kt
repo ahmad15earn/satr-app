@@ -48,7 +48,7 @@ class DocEditor private constructor(
     }
 
     companion object {
-        fun newDoc() = DocEditor(UUID.randomUUID().toString(), "নতুন লেখা", PaperSize.A4, ParaAlign.LEFT, emptyList())
+        fun newDoc() = DocEditor(UUID.randomUUID().toString(), "", PaperSize.A4, ParaAlign.LEFT, emptyList())
         fun from(doc: DocFile) = DocEditor(doc.id, doc.title, doc.paper, doc.align, doc.pages)
     }
 
@@ -106,7 +106,7 @@ class DocEditor private constructor(
         val p = pages.getOrNull(index) ?: return
         val old = p.rt
         if (value.text != old.text) {
-            p.rt = applyTextChange(old, value.text, typing)
+            p.rt = applyTextChange(old, value.text, value.selection, typing)
             p.sel = value.selection
             touch()
             // Backspace emptied a page that is not the first one: remove it and go back.
@@ -135,6 +135,8 @@ class DocEditor private constructor(
         p.rt = head
         touch()
         if (sel.start >= cut) {
+            // Cursor moved to the next page: keep the old page's selection valid.
+            p.sel = TextRange(head.text.length)
             requestFocus(index + 1, sel.start - cut)
         } else {
             p.sel = TextRange(sel.start.coerceAtMost(head.text.length), sel.end.coerceAtMost(head.text.length))
@@ -214,8 +216,35 @@ class DocEditor private constructor(
 }
 
 /** Builds the new per-character formatting after the text field changed. */
-private fun applyTextChange(old: RichText, newText: String, typing: Attrs): RichText {
+private fun applyTextChange(old: RichText, newText: String, selection: TextRange, typing: Attrs): RichText {
     val oldText = old.text
+    val delta = newText.length - oldText.length
+    // Pure insertion: the cursor sits at the end of the newly typed run, so the
+    // inserted characters are [selection.max - delta, selection.max). This stays
+    // correct even when the typed character equals its neighbours.
+    if (delta > 0 && old.attrs.size == oldText.length &&
+        selection.max >= delta && selection.max <= newText.length
+    ) {
+        val before = (selection.max - delta).coerceIn(0, oldText.length)
+        val after = oldText.length - before
+        val sameBefore = newText.regionMatches(0, oldText, 0, before)
+        val sameAfter = newText.regionMatches(selection.max, oldText, before, after)
+        if (sameBefore && sameAfter) {
+            val attrs = ArrayList<Attrs>(newText.length)
+            attrs.addAll(old.attrs.subList(0, before))
+            repeat(delta) { attrs.add(typing) }
+            attrs.addAll(old.attrs.subList(before, oldText.length))
+            if (attrs.size == newText.length) return RichText(newText, attrs)
+        }
+    }
+    // Deletion, same-length replacement (IME composing), or anything unexpected.
+    return applyTextChangeFallback(old, newText, typing)
+}
+
+/** Common prefix/suffix diff used when the edit is not a plain insertion. */
+private fun applyTextChangeFallback(old: RichText, newText: String, typing: Attrs): RichText {
+    val oldText = old.text
+    if (old.attrs.size != oldText.length) return RichText(newText, List(newText.length) { typing })
     val minLen = minOf(oldText.length, newText.length)
     var prefix = 0
     while (prefix < minLen && oldText[prefix] == newText[prefix]) prefix++
@@ -228,6 +257,7 @@ private fun applyTextChange(old: RichText, newText: String, typing: Attrs): Rich
     attrs.addAll(old.attrs.subList(0, prefix))
     repeat(inserted) { attrs.add(typing) }
     attrs.addAll(old.attrs.subList(oldText.length - suffix, oldText.length))
+    if (attrs.size != newText.length) return RichText(newText, List(newText.length) { typing })
     return RichText(newText, attrs)
 }
 

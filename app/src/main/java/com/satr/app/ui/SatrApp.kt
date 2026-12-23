@@ -1,14 +1,12 @@
 package com.satr.app.ui
 
-import android.content.Context
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -25,7 +23,6 @@ import com.satr.app.editor.DocEditor
 import com.satr.app.ui.theme.Paper
 
 private sealed interface Screen {
-    data object Onboarding : Screen
     data object Home : Screen
     data class Editor(val editor: DocEditor) : Screen
 }
@@ -33,13 +30,13 @@ private sealed interface Screen {
 @Composable
 fun SatrApp() {
     val context = LocalContext.current
-    val prefs = remember { context.getSharedPreferences("satr", Context.MODE_PRIVATE) }
-    var screen by remember {
-        mutableStateOf<Screen>(if (prefs.getBoolean("onboarded", false)) Screen.Home else Screen.Onboarding)
-    }
+    var screen by remember { mutableStateOf<Screen>(Screen.Home) }
 
     fun closeEditor(editor: DocEditor) {
-        if (editor.revision > 0) DocStore.save(editor.toDoc())
+        if (editor.revision > 0) {
+            val ok = DocStore.save(editor.toDoc())
+            if (!ok) Toast.makeText(context, "লেখা সেভ করা যায়নি", Toast.LENGTH_SHORT).show()
+        }
         screen = Screen.Home
     }
 
@@ -51,29 +48,25 @@ fun SatrApp() {
         AnimatedContent(
             targetState = screen,
             transitionSpec = {
-                when {
-                    targetState is Screen.Editor -> {
-                        (slideInHorizontally(tween(360, easing = FastOutSlowInEasing)) { it / 5 } +
-                            fadeIn(tween(260, delayMillis = 40))) togetherWith
-                            fadeOut(tween(160))
-                    }
-                    initialState is Screen.Editor -> {
-                        (fadeIn(tween(280, delayMillis = 40))) togetherWith
-                            (slideOutHorizontally(tween(300, easing = FastOutSlowInEasing)) { it / 6 } +
-                                fadeOut(tween(180)))
-                    }
-                    else -> fadeIn(tween(320)) togetherWith fadeOut(tween(200))
+                if (targetState is Screen.Editor) {
+                    (slideInHorizontally(tween(220)) { it / 8 } + fadeIn(tween(220))) togetherWith
+                        fadeOut(tween(140))
+                } else {
+                    fadeIn(tween(200)) togetherWith fadeOut(tween(140))
                 }
             },
             label = "screen"
         ) { state ->
             when (state) {
-                Screen.Onboarding -> OnboardingScreen {
-                    prefs.edit().putBoolean("onboarded", true).apply()
-                    screen = Screen.Home
-                }
                 Screen.Home -> HomeScreen(
-                    onOpen = { id -> DocStore.load(id)?.let { screen = Screen.Editor(DocEditor.from(it)) } },
+                    onOpen = { id ->
+                        val doc = DocStore.load(id)
+                        if (doc != null) {
+                            screen = Screen.Editor(DocEditor.from(doc))
+                        } else {
+                            Toast.makeText(context, "লেখাটি খোলা যায়নি", Toast.LENGTH_SHORT).show()
+                        }
+                    },
                     onNew = {
                         val editor = DocEditor.newDoc()
                         editor.requestFocus(0, 0)

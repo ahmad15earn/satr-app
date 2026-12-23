@@ -13,22 +13,22 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-// Satr's palette: warm paper, deep ink, and a single clay accent.
-val Ink = Color(0xFF171613)
-val InkSoft = Color(0xFF38352F)
-val Paper = Color(0xFFFDFCF9)
+// Flat, neutral paper. One deep green accent, used sparingly.
+val Ink = Color(0xFF16181A)
+val InkSoft = Color(0xFF34383C)
+val Paper = Color(0xFFFFFFFF)
 val Surface = Color(0xFFFFFFFF)
-val Canvas = Color(0xFFEDE9E1)
-val Line = Color(0xFFE7E1D6)
-val LineSoft = Color(0xFFF0ECE4)
-val Grey50 = Color(0xFFF7F4EE)
-val Grey100 = Color(0xFFEFEAE1)
-val Grey300 = Color(0xFFC8C0B3)
-val Grey600 = Color(0xFF79736A)
-val Accent = Color(0xFFB2552F)
-val AccentDeep = Color(0xFF8F3F21)
-val AccentSoft = Color(0xFFF7E9E1)
-val Success = Color(0xFF2F6B51)
+val Canvas = Color(0xFFF0EFEB)
+val Line = Color(0xFFE2E1DC)
+val LineSoft = Color(0xFFEDECE7)
+val Grey50 = Color(0xFFF6F5F2)
+val Grey100 = Color(0xFFECEBE6)
+val Grey300 = Color(0xFFC6C4BD)
+val Grey600 = Color(0xFF6C6963)
+val Accent = Color(0xFF1E5B4F)
+val AccentDeep = Color(0xFF144238)
+val AccentSoft = Color(0xFFE6EFEB)
+val Success = Color(0xFF1E6B45)
 
 private val SatrColors = lightColorScheme(
     primary = Ink,
@@ -36,47 +36,48 @@ private val SatrColors = lightColorScheme(
     primaryContainer = Ink,
     onPrimaryContainer = Paper,
     secondary = Accent,
-    onSecondary = Color.White,
+    onSecondary = Paper,
     secondaryContainer = AccentSoft,
     onSecondaryContainer = AccentDeep,
     tertiary = Success,
+    onTertiary = Paper,
     background = Paper,
     onBackground = Ink,
     surface = Surface,
     onSurface = Ink,
     surfaceVariant = Grey50,
     onSurfaceVariant = Grey600,
-    outline = Grey300,
-    outlineVariant = Line,
+    outline = Line,
+    outlineVariant = LineSoft,
+    error = Color(0xFFB3261E),
+    onError = Paper,
+    errorContainer = Color(0xFFF9DEDC),
+    onErrorContainer = Color(0xFF410E0B),
     scrim = Color.Black
 )
 
 private val SatrType = Typography(
     displayLarge = TextStyle(
-        fontFamily = FontFamily.Serif,
-        fontWeight = FontWeight.Normal,
-        fontSize = 44.sp,
-        lineHeight = 48.sp,
-        letterSpacing = (-1.2).sp
+        fontFamily = FontFamily.Default,
+        fontWeight = FontWeight.Bold,
+        fontSize = 40.sp,
+        lineHeight = 46.sp
     ),
     displaySmall = TextStyle(
         fontFamily = FontFamily.Default,
         fontWeight = FontWeight.Bold,
         fontSize = 32.sp,
-        lineHeight = 38.sp,
-        letterSpacing = (-0.6).sp
+        lineHeight = 38.sp
     ),
     headlineLarge = TextStyle(
         fontWeight = FontWeight.Bold,
         fontSize = 28.sp,
-        lineHeight = 34.sp,
-        letterSpacing = (-0.4).sp
+        lineHeight = 34.sp
     ),
     headlineMedium = TextStyle(
         fontWeight = FontWeight.Bold,
         fontSize = 24.sp,
-        lineHeight = 30.sp,
-        letterSpacing = (-0.3).sp
+        lineHeight = 30.sp
     ),
     titleLarge = TextStyle(
         fontWeight = FontWeight.SemiBold,
@@ -101,23 +102,21 @@ private val SatrType = Typography(
     labelLarge = TextStyle(
         fontWeight = FontWeight.SemiBold,
         fontSize = 14.sp,
-        lineHeight = 18.sp,
-        letterSpacing = 0.1.sp
+        lineHeight = 18.sp
     ),
     labelSmall = TextStyle(
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 10.sp,
-        lineHeight = 13.sp,
-        letterSpacing = 1.5.sp
+        fontWeight = FontWeight.Medium,
+        fontSize = 12.sp,
+        lineHeight = 16.sp
     )
 )
 
 private val SatrShapes = Shapes(
-    extraSmall = RoundedCornerShape(8.dp),
-    small = RoundedCornerShape(12.dp),
-    medium = RoundedCornerShape(16.dp),
-    large = RoundedCornerShape(22.dp),
-    extraLarge = RoundedCornerShape(30.dp)
+    extraSmall = RoundedCornerShape(6.dp),
+    small = RoundedCornerShape(8.dp),
+    medium = RoundedCornerShape(12.dp),
+    large = RoundedCornerShape(16.dp),
+    extraLarge = RoundedCornerShape(24.dp)
 )
 
 @Composable

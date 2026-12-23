@@ -10,6 +10,7 @@ import androidx.compose.ui.text.font.FontFamily
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import kotlin.random.Random
 
 data class CustomFont(val id: String, val name: String, val path: String)
 
@@ -61,12 +62,16 @@ object Fonts {
 
     /** Copies a picked font file into app storage. Returns null if it is not a usable font. */
     fun add(uri: Uri): CustomFont? {
+        if (!::app.isInitialized) return null
         val rawName = displayName(uri) ?: "কাস্টম ফন্ট"
         val name = rawName.substringBeforeLast('.').ifBlank { "কাস্টম ফন্ট" }.take(48)
         val ext = rawName.substringAfterLast('.', "ttf").lowercase()
             .filter { it.isLetterOrDigit() }.ifEmpty { "ttf" }
-        val id = "font_${System.currentTimeMillis()}"
         val dir = File(app.filesDir, "fonts").apply { mkdirs() }
+        var id = "font_${System.currentTimeMillis()}"
+        while (custom.any { it.id == id } || File(dir, "$id.$ext").exists()) {
+            id = "font_${System.currentTimeMillis()}_${Random.nextInt(1000)}"
+        }
         val dest = File(dir, "$id.$ext")
         return try {
             val input = app.contentResolver.openInputStream(uri) ?: return null

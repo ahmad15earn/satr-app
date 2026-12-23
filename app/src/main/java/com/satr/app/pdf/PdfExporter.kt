@@ -41,7 +41,7 @@ object PdfExporter {
                 color = Color.GRAY
                 textAlign = Paint.Align.CENTER
             }
-            doc.pages.forEachIndexed { index, rt ->
+            doc.pages.ifEmpty { listOf(RichText.plain("")) }.forEachIndexed { index, rt ->
                 val info = PdfDocument.PageInfo.Builder(w, h, index + 1).create()
                 val page = pdf.startPage(info)
                 val canvas = page.canvas
@@ -51,7 +51,7 @@ object PdfExporter {
                 canvas.translate(margin, margin)
                 layout.draw(canvas)
                 canvas.restore()
-                canvas.drawText((index + 1).toString(), w / 2f, h - 22f, footer)
+                canvas.drawText(banglaNumber(index + 1), w / 2f, h - 22f, footer)
                 pdf.finishPage(page)
             }
             pdf.writeTo(out)
@@ -81,7 +81,9 @@ object PdfExporter {
             ParaAlign.CENTER -> Layout.Alignment.ALIGN_CENTER
             ParaAlign.RIGHT -> Layout.Alignment.ALIGN_OPPOSITE
         }
-        return StaticLayout.Builder.obtain(sb, 0, sb.length, paint, width)
+        // An empty page is still a valid layout; width must stay positive.
+        val safeWidth = width.coerceAtLeast(1)
+        return StaticLayout.Builder.obtain(sb, 0, sb.length, paint, safeWidth)
             .setAlignment(alignment)
             .setTextDirection(TextDirectionHeuristics.FIRSTSTRONG_LTR)
             .setIncludePad(false)
@@ -117,5 +119,12 @@ object PdfExporter {
         override fun updateDrawState(tp: TextPaint) {
             tp.typeface = tf
         }
+    }
+
+    private val BN_DIGITS = charArrayOf('০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯')
+
+    /** Page numbers use the same Bangla digits as the editor's footer. */
+    private fun banglaNumber(n: Int): String = buildString {
+        for (ch in n.toString()) append(if (ch in '0'..'9') BN_DIGITS[ch - '0'] else ch)
     }
 }

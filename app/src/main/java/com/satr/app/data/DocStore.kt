@@ -8,49 +8,71 @@ import java.io.File
 
 /** Saves every document as one JSON file in app storage. */
 object DocStore {
+    /** Guards every disk access: saves arrive from the main thread and Dispatchers.IO. */
+    private val lock = Any()
+
+    @Volatile
     private var dir: File? = null
 
     fun init(context: Context) {
-        dir = File(context.filesDir, "docs").apply { mkdirs() }
+        synchronized(lock) {
+            dir = File(context.filesDir, "docs").apply { mkdirs() }
+        }
     }
 
     private fun folder(): File = dir ?: throw IllegalStateException("DocStore not initialised")
 
-    fun save(doc: DocFile): Boolean = runCatching {
-        val pages = JSONArray()
-        doc.pages.ifEmpty { listOf(RichText.plain("")) }.forEach { pages.put(encodePage(it)) }
-        val json = JSONObject()
-            .put("version", 2)
-            .put("id", doc.id)
-            .put("title", doc.title)
-            .put("paper", doc.paper.name)
-            .put("align", doc.align.name)
-            .put("updated", doc.updated)
-            .put("pages", pages)
-            .toString()
-        val target = File(folder(), "${doc.id}.json")
-        val temp = File(folder(), "${doc.id}.tmp")
-        temp.writeText(json)
-        if (!temp.renameTo(target)) {
-            target.writeText(json)
-            temp.delete()
-        }
-    }.isSuccess
+    fun save(doc: DocFile): Boolean = synchronized(lock) {
+        runCatching {
+            val pages = JSONArray()
+            doc.pages.ifEmpty { listOf(RichText.plain("")) }.forEach { pages.put(encodePage(it)) }
+            val json = JSONObject()
+                .put("version", 2)
+                .put("id", doc.id)
+                .put("title", doc.title)
+                .put("paper", doc.paper.name)
+                .put("align", doc.align.name)
+                .put("updated", doc.updated)
+                .put("pages", pages)
+                .toString()
+            val root = folder()
+            val target = File(root, "${doc.id}.json")
+            // Unique temp name so concurrent writers can never share one file.
+            val temp = File(root, "${doc.id}.${System.nanoTime()}.tmp")
+            try {
+                temp.writeText(json)
+                if (!temp.renameTo(target)) {
+                    // Rename can fail on some file systems: write straight to the target.
+                    target.writeText(json)
+                }
+            } finally {
+                if (temp.exists()) temp.delete()
+            }
+        }.isSuccess
+    }
 
-    fun load(id: String): DocFile? = runCatching {
-        decode(JSONObject(File(folder(), "$id.json").readText()))
-    }.getOrNull()
+    fun load(id: String): DocFile? = synchronized(lock) {
+        runCatching {
+            decode(JSONObject(File(folder(), "$id.json").readText()))
+        }.getOrNull()
+    }
 
-    fun list(): List<DocFile> = folder().listFiles()
-        ?.filter { it.isFile && it.extension == "json" }
-        ?.mapNotNull { file -> runCatching { decode(JSONObject(file.readText())) }.getOrNull() }
-        ?.sortedByDescending { it.updated }
-        ?: emptyList()
+    fun list(): List<DocFile> = synchronized(lock) {
+        folder().listFiles()
+            ?.filter { it.isFile && it.extension == "json" }
+            ?.mapNotNull { file -> runCatching { decode(JSONObject(file.readText())) }.getOrNull() }
+            ?.sortedByDescending { it.updated }
+            ?: emptyList()
+    }
 
-    fun delete(id: String): Boolean {
-        val target = File(folder(), "$id.json")
-        File(folder(), "$id.tmp").delete()
-        return target.delete() || !target.exists()
+    fun delete(id: String): Boolean = synchronized(lock) {
+        val root = folder()
+        val target = File(root, "$id.json")
+        // Clear any leftover temp files for this document, whatever their suffix.
+        root.listFiles()
+            ?.filter { it.isFile && it.name.startsWith("$id.") && it.extension == "tmp" }
+            ?.forEach { it.delete() }
+        target.delete() || !target.exists()
     }
 
     private fun encodePage(rt: RichText): JSONObject {
