@@ -12,7 +12,7 @@ Kotlin + Jetpack Compose দিয়ে তৈরি, সম্পূর্ণ 
 - **রিচ ফরম্যাটিং** — Bold, Italic, Underline, Strikethrough, হাইলাইট, লেখার আকার, Superscript (x²), Subscript (x₂)।
 - **সাজানো** — বাম, মাঝে বা ডানে; পুরো ডকুমেন্টে একই নিয়ম।
 - **নিজের ফন্ট** — TTF/OTF ফাইল যোগ করে লেখা ও PDF—দুটোতেই ব্যবহার।
-- **PDF এক্সপোর্ট** — স্ক্রিনে যেভাবে দেখছেন, প্রায় সেভাবেই ভেক্টর PDF; লেখা নির্বাচনযোগ্য থাকে।
+- **PDF ও প্রিন্ট** — PDF চাপলে আগে প্রিন্ট প্রিভিউ দেখা যায়; সেখান থেকে স্ক্রিনে দেখার মতোই লেআউটে PDF সেভ বা প্রিন্ট করা যায়।
 - **অটো-সেভ** — লেখার সময় নিজে থেকেই ফোনে সেভ হয়; অ্যাপ বন্ধ করলেও লেখা থাকে।
 - **মোশন ও অ্যাক্সেসিবিলিটি** — প্রেস ফিডব্যাক, পেজ ও স্ক্রিন ট্রানজিশন, স্প্রিং অ্যানিমেশন; সিস্টেমের "Remove animations" সেটিং সম্মান করে।
 
@@ -48,17 +48,19 @@ app/src/main/java/com/satr/app/
 │   └── Fonts.kt             # built-in + user-uploaded fonts
 ├── editor/
 │   ├── DocEditor.kt         # editing state, formatting, auto-pagination
-│   └── RichFormat.kt        # AttributedString conversion
+│   └── RichFormat.kt        # Compose span conversion
 ├── model/Models.kt          # document, paper, alignment, attributes
-├── pdf/PdfExporter.kt       # vector PDF export
+├── pdf/
+│   ├── PdfExporter.kt       # pagination + WYSIWYG PDF rendering
+│   └── SatrPrintAdapter.kt  # system print adapter
 └── ui/
-    ├── SatrApp.kt           # onboarding → home → editor navigation
+    ├── SatrApp.kt           # home → editor → print preview navigation
     ├── Home.kt              # library, search, empty state
     ├── Editor.kt            # page canvas, zoom, format bar
-    ├── Onboarding.kt        # walkthrough
+    ├── PrintPreview.kt      # paginated preview, PDF save, print
     ├── Dialogs.kt           # guide + font bottom sheet
     ├── components/          # motion + shared controls
-    └── theme/Theme.kt       # warm-paper design system
+    └── theme/Theme.kt       # flat editorial palette
 ```
 
 ## নোট

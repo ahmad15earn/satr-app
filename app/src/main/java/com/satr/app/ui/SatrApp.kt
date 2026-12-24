@@ -20,11 +20,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import com.satr.app.data.DocStore
 import com.satr.app.editor.DocEditor
+import com.satr.app.model.DocFile
 import com.satr.app.ui.theme.Paper
 
 private sealed interface Screen {
     data object Home : Screen
     data class Editor(val editor: DocEditor) : Screen
+    data class PrintPreview(val editor: DocEditor, val doc: DocFile) : Screen
 }
 
 @Composable
@@ -40,19 +42,26 @@ fun SatrApp() {
         screen = Screen.Home
     }
 
-    BackHandler(enabled = screen is Screen.Editor) {
-        (screen as? Screen.Editor)?.let { closeEditor(it.editor) }
+    BackHandler(enabled = screen !is Screen.Home) {
+        when (val current = screen) {
+            is Screen.Editor -> closeEditor(current.editor)
+            is Screen.PrintPreview -> screen = Screen.Editor(current.editor)
+            Screen.Home -> Unit
+        }
     }
 
     Box(Modifier.fillMaxSize().background(Paper)) {
         AnimatedContent(
             targetState = screen,
             transitionSpec = {
-                if (targetState is Screen.Editor) {
-                    (slideInHorizontally(tween(220)) { it / 8 } + fadeIn(tween(220))) togetherWith
-                        fadeOut(tween(140))
-                } else {
-                    fadeIn(tween(200)) togetherWith fadeOut(tween(140))
+                when {
+                    targetState is Screen.Editor && initialState is Screen.PrintPreview ->
+                        (slideInHorizontally(tween(220)) { -it / 8 } + fadeIn(tween(220))) togetherWith
+                            fadeOut(tween(140))
+                    targetState is Screen.Editor || targetState is Screen.PrintPreview ->
+                        (slideInHorizontally(tween(220)) { it / 8 } + fadeIn(tween(220))) togetherWith
+                            fadeOut(tween(140))
+                    else -> fadeIn(tween(200)) togetherWith fadeOut(tween(140))
                 }
             },
             label = "screen"
@@ -75,7 +84,14 @@ fun SatrApp() {
                 )
                 is Screen.Editor -> EditorScreen(
                     editor = state.editor,
-                    onClose = { closeEditor(state.editor) }
+                    onClose = { closeEditor(state.editor) },
+                    onPreview = { doc ->
+                        if (screen is Screen.Editor) screen = Screen.PrintPreview(state.editor, doc)
+                    }
+                )
+                is Screen.PrintPreview -> PrintPreviewScreen(
+                    doc = state.doc,
+                    onBack = { screen = Screen.Editor(state.editor) }
                 )
             }
         }

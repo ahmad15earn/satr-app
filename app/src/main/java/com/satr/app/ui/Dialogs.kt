@@ -51,7 +51,7 @@ private val GUIDE = listOf(
     "কাগজ" to "A4, A5 বা Letter বেছে নিন।",
     "জুম" to "নিচের ডান কোণ থেকে পেজ ছোট বা বড় করুন। শতাংশে চাপ দিলে ১০০%-এ ফিরে আসবে।",
     "+ পেজ" to "হাতে নতুন পেজ যোগ করুন।",
-    "PDF" to "PDF চেপে সেভ করার জায়গা বেছে নিন।"
+    "PDF" to "PDF চেপে প্রিভিউ দেখুন, তারপর সেভ বা প্রিন্ট করুন।"
 )
 
 @Composable
@@ -107,7 +107,7 @@ fun GuideDialog(onDismiss: () -> Unit) {
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(onClick = onDismiss, shape = RoundedCornerShape(8.dp)) {
                 Text("বুঝেছি", color = Ink, fontWeight = FontWeight.SemiBold)
             }
         }

@@ -10,6 +10,7 @@ import androidx.compose.ui.text.font.FontFamily
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.random.Random
 
 data class CustomFont(val id: String, val name: String, val path: String)
@@ -22,7 +23,7 @@ object Fonts {
     private lateinit var app: Context
     val custom = mutableStateListOf<CustomFont>()
     private val families = HashMap<String, FontFamily>()
-    private val typefaces = HashMap<String, Typeface>()
+    private val typefaces = ConcurrentHashMap<String, Typeface>()
 
     fun init(context: Context) {
         app = context.applicationContext
@@ -54,10 +55,7 @@ object Fonts {
         "" -> Typeface.DEFAULT
         "serif" -> Typeface.SERIF
         "mono" -> Typeface.MONOSPACE
-        else -> typefaces.getOrPut(id) {
-            val path = custom.firstOrNull { it.id == id }?.path
-            path?.let { p -> runCatching { Typeface.createFromFile(p) }.getOrNull() } ?: Typeface.DEFAULT
-        }
+        else -> typefaces[id] ?: Typeface.DEFAULT
     }
 
     /** Copies a picked font file into app storage. Returns null if it is not a usable font. */

@@ -1,6 +1,5 @@
 package com.satr.app.ui
 
-import android.content.Context
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -65,6 +64,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontStyle
@@ -83,7 +86,6 @@ import com.satr.app.data.Fonts
 import com.satr.app.editor.DocEditor
 import com.satr.app.editor.toAnnotated
 import com.satr.app.model.*
-import com.satr.app.pdf.PdfExporter
 import com.satr.app.ui.components.pressScale
 import com.satr.app.ui.theme.*
 import kotlinx.coroutines.Dispatchers
@@ -95,13 +97,12 @@ import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 
 @Composable
-fun EditorScreen(editor: DocEditor, onClose: () -> Unit) {
+fun EditorScreen(editor: DocEditor, onClose: () -> Unit, onPreview: (DocFile) -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val prefs = remember { context.getSharedPreferences("satr", Context.MODE_PRIVATE) }
     val lifecycleOwner = LocalLifecycleOwner.current
     var showFonts by remember { mutableStateOf(false) }
-    var showGuide by remember { mutableStateOf(!prefs.getBoolean("guide_seen", false)) }
+    var showGuide by remember { mutableStateOf(false) }
     var zoom by rememberSaveable(editor.id) { mutableFloatStateOf(1f) }
     var saving by remember { mutableStateOf(false) }
     var saveError by remember { mutableStateOf(false) }
@@ -114,32 +115,6 @@ fun EditorScreen(editor: DocEditor, onClose: () -> Unit) {
                 Toast.makeText(context, "ফন্ট যুক্ত হয়েছে", Toast.LENGTH_SHORT).show()
             } else {
                 Toast.makeText(context, "এই ফাইলটি ফন্ট হিসেবে পড়া যাচ্ছে না", Toast.LENGTH_SHORT).show()
-            }
-        }
-    }
-
-    val pdfSaver = rememberLauncherForActivityResult(
-        ActivityResultContracts.CreateDocument("application/pdf")
-    ) { uri ->
-        if (uri != null) {
-            val doc = editor.toDoc()
-            scope.launch {
-                val ok = withContext(Dispatchers.IO) {
-                    try {
-                        DocStore.save(doc)
-                        context.contentResolver.openOutputStream(uri)?.use { out ->
-                            PdfExporter.write(doc, out)
-                            true
-                        } ?: false
-                    } catch (e: Exception) {
-                        false
-                    }
-                }
-                Toast.makeText(
-                    context,
-                    if (ok) "PDF সেভ হয়েছে" else "PDF সেভ করা যায়নি",
-                    Toast.LENGTH_SHORT
-                ).show()
             }
         }
     }
@@ -187,14 +162,7 @@ fun EditorScreen(editor: DocEditor, onClose: () -> Unit) {
             saveError = saveError,
             onBack = onClose,
             onGuide = { showGuide = true },
-            onPdf = {
-                val safe = editor.title.ifBlank { "Satr" }
-                    .replace(Regex("[\\\\/:*?\"<>|\\r\\n]"), "_")
-                    .trim()
-                    .take(60)
-                    .ifBlank { "Satr" }
-                pdfSaver.launch("$safe.pdf")
-            }
+            onPdf = { onPreview(editor.toDoc()) }
         )
         HorizontalDivider(color = Line)
 
@@ -228,10 +196,7 @@ fun EditorScreen(editor: DocEditor, onClose: () -> Unit) {
         )
     }
     if (showGuide) {
-        GuideDialog {
-            showGuide = false
-            prefs.edit().putBoolean("guide_seen", true).apply()
-        }
+        GuideDialog { showGuide = false }
     }
 }
 
@@ -645,8 +610,12 @@ private fun FormatBar(
             ToolChip("x₂", active = editor.isOn { it.script == 2 }) { editor.setScript(2) }
             ToolDivider()
 
-            HIGHLIGHT_CHOICES.forEach { color ->
-                Swatch(color, active = editor.isOn { it.highlight == color }) { editor.setHighlight(color) }
+            HIGHLIGHT_CHOICES.forEachIndexed { index, color ->
+                Swatch(
+                    color = color,
+                    label = HIGHLIGHT_NAMES.getOrElse(index) { "হাইলাইট" },
+                    active = editor.isOn { it.highlight == color }
+                ) { editor.setHighlight(color) }
             }
             ToolDivider()
 
@@ -710,8 +679,10 @@ private fun ToolChip(
     }
 }
 
+private val HIGHLIGHT_NAMES = listOf("হলুদ", "সবুজ", "গোলাপি", "নীল")
+
 @Composable
-private fun Swatch(color: Int, active: Boolean, onClick: () -> Unit) {
+private fun Swatch(color: Int, label: String, active: Boolean, onClick: () -> Unit) {
     val interaction = remember { MutableInteractionSource() }
     Box(
         Modifier
@@ -721,6 +692,15 @@ private fun Swatch(color: Int, active: Boolean, onClick: () -> Unit) {
             .clip(CircleShape)
             .background(Color(color))
             .border(if (active) 2.dp else 1.dp, if (active) Ink else Line, CircleShape)
-            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                role = Role.Button,
+                onClick = onClick
+            )
+            .semantics {
+                contentDescription = label
+                selected = active
+            }
     )
 }

@@ -152,14 +152,19 @@ fun HomeScreen(onOpen: (String) -> Unit, onNew: () -> Unit) {
             title = { Text("লেখাটি মুছবেন?", color = Ink, fontWeight = FontWeight.Bold) },
             text = { Text("\"${doc.title}\" স্থায়ীভাবে মুছে যাবে। এটি ফেরানো যাবে না।", color = Grey600) },
             confirmButton = {
-                TextButton(onClick = {
-                    DocStore.delete(doc.id)
-                    docs = DocStore.list()
-                    toDelete = null
-                }) { Text("মুছুন", color = AccentDeep, fontWeight = FontWeight.SemiBold) }
+                TextButton(
+                    onClick = {
+                        DocStore.delete(doc.id)
+                        docs = DocStore.list()
+                        toDelete = null
+                    },
+                    shape = RoundedCornerShape(8.dp)
+                ) { Text("মুছুন", color = AccentDeep, fontWeight = FontWeight.SemiBold) }
             },
             dismissButton = {
-                TextButton(onClick = { toDelete = null }) { Text("রাখুন", color = Grey600) }
+                TextButton(onClick = { toDelete = null }, shape = RoundedCornerShape(8.dp)) {
+                    Text("রাখুন", color = Grey600)
+                }
             }
         )
     }
@@ -371,7 +376,7 @@ private fun NoResults(modifier: Modifier = Modifier, onClear: () -> Unit) {
             textAlign = TextAlign.Center
         )
         Spacer(Modifier.height(6.dp))
-        TextButton(onClick = onClear) {
+        TextButton(onClick = onClear, shape = RoundedCornerShape(8.dp)) {
             Text("খোঁজা মুছে ফেলুন", color = AccentDeep, fontWeight = FontWeight.SemiBold)
         }
     }
